@@ -1,0 +1,25 @@
+services:
+  wfm-app:
+    build: .
+    container_name: linksolution
+    restart: always  # Importante para que Docker mantenga viva la app
+    environment:
+      - DB_HOST=${DB_HOST}
+      - DB_PORT=${DB_PORT}
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - DB_NAME=${DB_NAME}
+    networks:
+      - proxy_net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.wfm.rule=Host(`linksolution.findcontrol.info`)"
+      - "traefik.http.routers.wfm.entrypoints=websecure"
+      - "traefik.http.routers.wfm.tls.certresolver=le"
+      - "traefik.http.services.wfm.loadbalancer.server.port=3005"
+    expose:
+      - "3005"
+
+networks:
+  proxy_net:
+    external: true

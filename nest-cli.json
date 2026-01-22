@@ -1,0 +1,15 @@
+{
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "src",
+  "entryFile": "main",
+  "compilerOptions": {
+    "assets": [
+      "templates/**/*", 
+      "assets/**/*",
+      "public/**/*"
+    ],
+    "watchAssets": true,
+    "deleteOutDir": true,
+    "main": "main.ts"
+  }
+}
