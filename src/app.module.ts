@@ -1,29 +1,56 @@
-
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { TypeormService } from './services/typeorm/typeorm.service';
-import { WorkforceService } from './services/workforce/workforce.service';
-import { WorkforceController } from './controller/workforce/workforce.controller';
-import { WorkForce } from './models/workforce.model';
-import { WFMCampaignServices } from './services/wfmcampaign/wfmcampaign.service';
-import { WfmcampaignController } from './controller/wfmcampaign/wfmcampaign.controller';
-import { WFMCampaign } from './models/wfmcampaign.model';
-import { WfmPdfService } from './services/wfmpdf/wfmpdf.service';
-import { WfmPdfController } from './controller/wfmpdf/wfmpdf.controller';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { Module } from '@nestjs/common';
-import { WfmPdf } from './models/wfmpdf.model';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { APP_GUARD } from '@nestjs/core';
+import { ApiModule } from './modules/api.module';
+import { LeadModule } from './modules/lead.module';
+import { AuthModule } from './modules/auth.module';
+import { API } from './models/api.model';
+import { Lead } from './models/lead.model';
+import { HomeController } from './controllers/home.controller';
+import { AuthGuard } from './guards/auth.guard';
+import { FirewallGuard } from './guards/firewall.guard';
 
 @Module({
-  imports: [ConfigModule.forRoot({
+  imports: [
+    ConfigModule.forRoot({
       isGlobal: true,
-      envFilePath: '.env',
     }),
-    TypeOrmModule.forRootAsync({useClass: TypeormService}),
-    TypeOrmModule.forFeature([WorkForce, WFMCampaign, WfmPdf])
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        type: 'mssql',
+        host: configService.get<string>('DB_HOST', 'localhost'),
+        port: parseInt(configService.get<string>('DB_PORT', '1433'), 10),
+        username: configService.get<string>('DB_USER', 'sa'),
+        password: configService.get<string>('DB_PASSWORD', 'password'),
+        database: configService.get<string>('DB_NAME', 'api_db'),
+        entities: [API, Lead],
+        synchronize: false,
+        autoLoadEntities: true,
+        options: {
+          encrypt: false,
+          trustServerCertificate: true,
+        },
+      }),
+    }),
+    ApiModule,
+    LeadModule,
+    AuthModule,
   ],
-  controllers: [AppController, WorkforceController, WfmcampaignController, WfmPdfController],
-  providers: [AppService, TypeormService, WorkforceService, WFMCampaignServices, WfmPdfService],
+  controllers: [HomeController],
+  providers: [
+    // Firewall primero (verifica IP antes de todo)
+    {
+      provide: APP_GUARD,
+      useClass: FirewallGuard,
+    },
+    // Auth después (verifica token)
+    {
+      provide: APP_GUARD,
+      useClass: AuthGuard,
+    },
+  ],
 })
 export class AppModule {}
